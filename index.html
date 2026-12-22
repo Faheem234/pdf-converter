@@ -281,18 +281,95 @@
 
 
     // Generate PDF
-    async function generatePDF() {
 
-        const text =
-            document.getElementById("content").value.trim();
+async function generatePDF() {
+    const text = document.getElementById("content").value.trim();
 
+    if (!text && images.length === 0) {
+        alert("Please enter text or add at least one image.");
+        return;
+    }
 
-        if (!text && images.length === 0) {
+    const pdf = new jsPDF();
 
-            alert("Please enter text or add at least one image.");
+    // Add text if available
+    if (text) {
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 20;
 
-            return;
+        const lines = pdf.splitTextToSize(
+            text,
+            pageWidth - margin * 2
+        );
+
+        let y = margin;
+
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(12);
+
+        lines.forEach(line => {
+            if (y > pageHeight - margin) {
+                pdf.addPage();
+                y = margin;
+            }
+
+            pdf.text(line, margin, y);
+            y += 8;
+        });
+    }
+
+    // Add images
+    for (let i = 0; i < images.length; i++) {
+
+        const img = await loadImage(images[i].src);
+
+        // Reuse first page if there is no text
+        if (text || i > 0) {
+            pdf.addPage();
         }
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+
+        const margin = 10;
+
+        const scale = Math.min(
+            (pageWidth - margin * 2) / img.width,
+            (pageHeight - margin * 2) / img.height
+        );
+
+        const width = img.width * scale;
+        const height = img.height * scale;
+
+        const x = (pageWidth - width) / 2;
+        const y = (pageHeight - height) / 2;
+
+        // Convert all supported browser image types to JPEG
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+
+        const imageData = canvas.toDataURL("image/jpeg", 0.92);
+
+        pdf.addImage(
+            imageData,
+            "JPEG",
+            x,
+            y,
+            width,
+            height
+        );
+    }
+
+    pdf.save("my-document.pdf");
+}
+     
 
 
         const pdf = new jsPDF();
