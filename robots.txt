@@ -1,1 +1,6 @@
 
+User-agent: *
+Allow: /
+
+Sitemap: https://faheem234.github.io/pdf-converter/sitemap.xml
+
