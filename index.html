@@ -1,15 +1,13 @@
 
-# PDF Converter with Text + Images
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-     <meta name="google-site-verification" content="J1n5jWvH0MPSbNRiWdrk3Hcui_AsISK7SNuD4o3132Q" />
-    <title>PDF Converter - Text & Images</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- jsPDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <meta name="google-site-verification" content="J1n5jWvH0MPSbNRiWdrk3Hcui_AsISK7SNuD4o3132Q">
+
+    <title>PDF Converter - Text & Images</title>
 
     <style>
         * {
@@ -60,6 +58,7 @@
         }
 
         .upload-box {
+            display: block;
             border: 2px dashed #007bff;
             border-radius: 10px;
             padding: 30px;
@@ -78,7 +77,7 @@
         }
 
         .upload-text {
-            color:blue;
+            color: blue;
             font-size: 16px;
         }
 
@@ -135,13 +134,18 @@
             background: #0056b3;
         }
 
+        button.download:disabled {
+            background: #777;
+            cursor: not-allowed;
+        }
+
         .info {
             margin-top: 10px;
             color: #666;
             font-size: 14px;
         }
-        #pdf
-        {
+
+        #pdf {
             background-color: yellow;
         }
     </style>
@@ -153,7 +157,7 @@
 
     <h1 id="pdf">PDF Converter</h1>
 
-    <!-- TEXT -->
+    <!-- TEXT INPUT -->
     <label class="label" for="content">
         Enter Text
     </label>
@@ -162,7 +166,6 @@
         id="content"
         placeholder="Enter your text here..."
     ></textarea>
-
 
     <!-- IMAGE UPLOAD -->
     <label class="label">
@@ -174,7 +177,7 @@
         <input
             type="file"
             id="imageInput"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             multiple
         >
 
@@ -188,40 +191,54 @@
 
     </label>
 
-
     <!-- IMAGE PREVIEW -->
     <div id="preview"></div>
 
-
-    <!-- DOWNLOAD -->
+    <!-- DOWNLOAD BUTTON -->
     <button
+        type="button"
         class="download"
-        onclick="generatePDF()"
+        id="downloadButton"
     >
         Download PDF
     </button>
 
 </div>
 
+<!-- LOAD JSPDF LIBRARY -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+<!-- MAIN JAVASCRIPT -->
 <script>
 
-    const { jsPDF } = window.jspdf;
-
+    // Get HTML elements
     const imageInput = document.getElementById("imageInput");
     const preview = document.getElementById("preview");
+    const downloadButton = document.getElementById("downloadButton");
 
+    // Store selected images
     let images = [];
 
+    // Allowed image formats
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
 
-    // Handle image selection
+
+    // ==================================
+    // IMAGE SELECTION
+    // ==================================
+
     imageInput.addEventListener("change", function(event) {
 
         const files = Array.from(event.target.files);
 
         files.forEach(file => {
 
-            if (!file.type.startsWith("image/")) {
+            if (!allowedTypes.includes(file.type)) {
+                alert("Please select JPG, PNG or WebP images only.");
                 return;
             }
 
@@ -235,326 +252,35 @@
                 });
 
                 showPreview();
+
+            };
+
+            reader.onerror = function() {
+
+                alert("Unable to read image: " + file.name);
+
             };
 
             reader.readAsDataURL(file);
+
         });
 
         // Allow selecting the same file again
         imageInput.value = "";
+
     });
 
 
-    // Show image previews
+    // ==================================
+    // IMAGE PREVIEW
+    // ==================================
+
     function showPreview() {
 
         preview.innerHTML = "";
 
         images.forEach((image, index) => {
 
-            const item = document.createElement("div");
-
-            item.className = "image-item";
-
-            item.innerHTML = `
-                <img src="${image.src}" alt="${image.name}">
-
-                <button
-                    class="remove-btn"
-                    onclick="removeImage(${index})"
-                >
-                    ×
-                </button>
-            `;
-
-            preview.appendChild(item);
-        });
-    }
-
-
-    // Remove image
-    function removeImage(index) {
-
-        images.splice(index, 1);
-
-        showPreview();
-    }
-
-
-    // Generate PDF
-
-async function generatePDF() {
-    const text = document.getElementById("content").value.trim();
-
-    if (!text && images.length === 0) {
-        alert("Please enter text or add at least one image.");
-        return;
-    }
-
-    const pdf = new jsPDF();
-
-    // Add text if available
-    if (text) {
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const margin = 20;
-
-        const lines = pdf.splitTextToSize(
-            text,
-            pageWidth - margin * 2
-        );
-
-        let y = margin;
-
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(12);
-
-        lines.forEach(line => {
-            if (y > pageHeight - margin) {
-                pdf.addPage();
-                y = margin;
-            }
-
-            pdf.text(line, margin, y);
-            y += 8;
-        });
-    }
-
-    // Add images
-    for (let i = 0; i < images.length; i++) {
-
-        const img = await loadImage(images[i].src);
-
-        // Reuse first page if there is no text
-        if (text || i > 0) {
-            pdf.addPage();
-        }
-
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-
-        const margin = 10;
-
-        const scale = Math.min(
-            (pageWidth - margin * 2) / img.width,
-            (pageHeight - margin * 2) / img.height
-        );
-
-        const width = img.width * scale;
-        const height = img.height * scale;
-
-        const x = (pageWidth - width) / 2;
-        const y = (pageHeight - height) / 2;
-
-        // Convert all supported browser image types to JPEG
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-
-        const imageData = canvas.toDataURL("image/jpeg", 0.92);
-
-        pdf.addImage(
-            imageData,
-            "JPEG",
-            x,
-            y,
-            width,
-            height
-        );
-    }
-
-    pdf.save("my-document.pdf");
-}
-     
-
-
-        const pdf = new jsPDF();
-
-
-        /*
-         * ADD TEXT
-         */
-
-        if (text) {
-
-            const pageWidth =
-                pdf.internal.pageSize.getWidth();
-
-            const pageHeight =
-                pdf.internal.pageSize.getHeight();
-
-            const margin = 20;
-
-            const maxWidth =
-                pageWidth - margin * 2;
-
-            const lines =
-                pdf.splitTextToSize(text, maxWidth);
-
-            let y = margin;
-
-
-            pdf.setFont("helvetica", "normal");
-            pdf.setFontSize(12);
-
-
-            lines.forEach(line => {
-
-                if (y > pageHeight - margin) {
-
-                    pdf.addPage();
-
-                    y = margin;
-                }
-
-                pdf.text(line, margin, y);
-
-                y += 8;
-            });
-        }
-
-
-        /*
-         * ADD IMAGES
-         */
-
-        for (let i = 0; i < images.length; i++) {
-
-            // Add a new page for every image
-            pdf.addPage();
-
-
-            const img = await loadImage(images[i].src);
-
-
-            const pageWidth =
-                pdf.internal.pageSize.getWidth();
-
-            const pageHeight =
-                pdf.internal.pageSize.getHeight();
-
-            const margin = 10;
-
-
-            const availableWidth =
-                pageWidth - margin * 2;
-
-            const availableHeight =
-                pageHeight - margin * 2;
-
-
-            // Original image size
-            const imgWidth = img.width;
-            const imgHeight = img.height;
-
-
-            // Scale image to fit page
-            const scale = Math.min(
-                availableWidth / imgWidth,
-                availableHeight / imgHeight
-            );
-
-
-            const finalWidth =
-                imgWidth * scale;
-
-            const finalHeight =
-                imgHeight * scale;
-
-
-            // Center image
-            const x =
-                (pageWidth - finalWidth) / 2;
-
-            const y =
-                (pageHeight - finalHeight) / 2;
-
-
-            // Detect image format
-            let format = "JPEG";
-
-            if (images[i].src.includes("image/png")) {
-                format = "PNG";
-            }
-
-
-            pdf.addImage(
-                images[i].src,
-                format,
-                x,
-                y,
-                finalWidth,
-                finalHeight
-            );
-        }
-
-
-        /*
-         * DOWNLOAD PDF
-         */
-
-        pdf.save("my-document.pdf");
-    }
-
-
-    // Load image before adding it to PDF
-    function loadImage(src) {
-
-        return new Promise((resolve, reject) => {
-
-            const img = new Image();
-
-            img.onload = () => resolve(img);
-
-<script>
-    const { jsPDF } = window.jspdf;
-
-    const imageInput = document.getElementById("imageInput");
-    const preview = document.getElementById("preview");
-
-    let images = [];
-
-    // Handle image selection
-    imageInput.addEventListener("change", function(event) {
-        const files = Array.from(event.target.files);
-
-        files.forEach(file => {
-            if (!file.type.startsWith("image/")) {
-                alert("Please select a valid image.");
-                return;
-            }
-
-            const reader = new FileReader();
-
-            reader.onload = function(e) {
-                images.push({
-                    src: e.target.result,
-                    name: file.name
-                });
-
-                showPreview();
-            };
-
-            reader.onerror = function() {
-                alert("Unable to read " + file.name);
-            };
-
-            reader.readAsDataURL(file);
-        });
-
-        imageInput.value = "";
-    });
-
-    // Show image previews
-    function showPreview() {
-        preview.innerHTML = "";
-
-        images.forEach((image, index) => {
             const item = document.createElement("div");
             item.className = "image-item";
 
@@ -562,62 +288,118 @@ async function generatePDF() {
             img.src = image.src;
             img.alt = image.name;
 
-            const button = document.createElement("button");
-            button.className = "remove-btn";
-            button.textContent = "×";
-            button.type = "button";
+            const removeButton = document.createElement("button");
 
-            button.addEventListener("click", function() {
+            removeButton.type = "button";
+            removeButton.className = "remove-btn";
+            removeButton.textContent = "×";
+
+            removeButton.addEventListener("click", function() {
+
                 removeImage(index);
+
             });
 
             item.appendChild(img);
-            item.appendChild(button);
+            item.appendChild(removeButton);
+
             preview.appendChild(item);
+
         });
+
     }
 
-    // Remove image
+
+    // ==================================
+    // REMOVE IMAGE
+    // ==================================
+
     function removeImage(index) {
+
         images.splice(index, 1);
+
         showPreview();
+
     }
 
-    // Load image
+
+    // ==================================
+    // LOAD IMAGE
+    // ==================================
+
     function loadImage(src) {
+
         return new Promise((resolve, reject) => {
+
             const img = new Image();
 
-            img.onload = () => resolve(img);
-            img.onerror = () => reject(
-                new Error("Unable to load an image.")
-            );
+            img.onload = function() {
+                resolve(img);
+            };
+
+            img.onerror = function() {
+                reject(new Error("Unable to load image."));
+            };
 
             img.src = src;
+
         });
+
     }
 
-    // Generate PDF
+
+    // ==================================
+    // GENERATE PDF
+    // ==================================
+
     async function generatePDF() {
+
         const text = document.getElementById("content").value.trim();
 
+        // Check empty input
         if (!text && images.length === 0) {
+
             alert("Please enter text or add at least one image.");
+
             return;
+
         }
 
+        // Check PDF library
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+
+            alert("PDF library could not load. Please refresh the page.");
+
+            return;
+
+        }
+
+        // Prevent repeated clicks
+        downloadButton.disabled = true;
+        downloadButton.textContent = "Generating PDF...";
+
         try {
+
+            const jsPDF = window.jspdf.jsPDF;
+
             const pdf = new jsPDF();
 
-            // Add text
+            // ==================================
+            // ADD TEXT TO PDF
+            // ==================================
+
             if (text) {
+
                 const pageWidth = pdf.internal.pageSize.getWidth();
                 const pageHeight = pdf.internal.pageSize.getHeight();
+
                 const margin = 20;
+
+                const maxWidth = pageWidth - margin * 2;
 
                 const lines = pdf.splitTextToSize(
                     text,
-                    pageWidth - margin * 2
+                    maxWidth
                 );
 
                 let y = margin;
@@ -626,30 +408,47 @@ async function generatePDF() {
                 pdf.setFontSize(12);
 
                 lines.forEach(line => {
+
                     if (y > pageHeight - margin) {
+
                         pdf.addPage();
+
                         y = margin;
+
                     }
 
                     pdf.text(line, margin, y);
+
                     y += 8;
+
                 });
+
             }
 
-            // Add images
+
+            // ==================================
+            // ADD IMAGES TO PDF
+            // ==================================
+
             for (let i = 0; i < images.length; i++) {
+
                 const img = await loadImage(images[i].src);
 
-                // Add a page for each image.
                 // Reuse the first page if there is no text.
+                // Otherwise create a new page for each image.
+
                 if (text || i > 0) {
+
                     pdf.addPage();
+
                 }
 
                 const pageWidth = pdf.internal.pageSize.getWidth();
                 const pageHeight = pdf.internal.pageSize.getHeight();
+
                 const margin = 10;
 
+                // Calculate image size
                 const scale = Math.min(
                     (pageWidth - margin * 2) / img.width,
                     (pageHeight - margin * 2) / img.height
@@ -658,26 +457,42 @@ async function generatePDF() {
                 const width = img.width * scale;
                 const height = img.height * scale;
 
+                // Center image
                 const x = (pageWidth - width) / 2;
                 const y = (pageHeight - height) / 2;
 
                 // Convert image to JPEG
                 const canvas = document.createElement("canvas");
+
                 canvas.width = img.width;
                 canvas.height = img.height;
 
                 const ctx = canvas.getContext("2d");
 
                 if (!ctx) {
+
                     throw new Error("Unable to process image.");
+
                 }
 
+                // White background
                 ctx.fillStyle = "#ffffff";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillRect(
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
                 ctx.drawImage(img, 0, 0);
 
-                const imageData = canvas.toDataURL("image/jpeg", 0.92);
+                const imageData = canvas.toDataURL(
+                    "image/jpeg",
+                    0.92
+                );
 
+                // Add image to PDF
                 pdf.addImage(
                     imageData,
                     "JPEG",
@@ -686,17 +501,45 @@ async function generatePDF() {
                     width,
                     height
                 );
+
             }
 
-            // Download PDF
+
+            // ==================================
+            // DOWNLOAD PDF
+            // ==================================
+
             pdf.save("my-document.pdf");
 
-        } catch (error) {
-            console.error("PDF generation error:", error);
-            alert("PDF generation failed. Please try again with smaller images.");
         }
+
+        catch (error) {
+
+            console.error("PDF generation error:", error);
+
+            alert(
+                "PDF generation failed. Please try smaller images or refresh the page."
+            );
+
+        }
+
+        finally {
+
+            downloadButton.disabled = false;
+            downloadButton.textContent = "Download PDF";
+
+        }
+
     }
+
+
+    // ==================================
+    // BUTTON CLICK EVENT
+    // ==================================
+
+    downloadButton.addEventListener("click", generatePDF);
+
 </script>
+
 </body>
 </html>
-```
