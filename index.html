@@ -510,14 +510,192 @@ async function generatePDF() {
 
             img.onload = () => resolve(img);
 
-            img.onerror = reject;
+<script>
+    const { jsPDF } = window.jspdf;
+
+    const imageInput = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+
+    let images = [];
+
+    // Handle image selection
+    imageInput.addEventListener("change", function(event) {
+        const files = Array.from(event.target.files);
+
+        files.forEach(file => {
+            if (!file.type.startsWith("image/")) {
+                alert("Please select a valid image.");
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                images.push({
+                    src: e.target.result,
+                    name: file.name
+                });
+
+                showPreview();
+            };
+
+            reader.onerror = function() {
+                alert("Unable to read " + file.name);
+            };
+
+            reader.readAsDataURL(file);
+        });
+
+        imageInput.value = "";
+    });
+
+    // Show image previews
+    function showPreview() {
+        preview.innerHTML = "";
+
+        images.forEach((image, index) => {
+            const item = document.createElement("div");
+            item.className = "image-item";
+
+            const img = document.createElement("img");
+            img.src = image.src;
+            img.alt = image.name;
+
+            const button = document.createElement("button");
+            button.className = "remove-btn";
+            button.textContent = "×";
+            button.type = "button";
+
+            button.addEventListener("click", function() {
+                removeImage(index);
+            });
+
+            item.appendChild(img);
+            item.appendChild(button);
+            preview.appendChild(item);
+        });
+    }
+
+    // Remove image
+    function removeImage(index) {
+        images.splice(index, 1);
+        showPreview();
+    }
+
+    // Load image
+    function loadImage(src) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(
+                new Error("Unable to load an image.")
+            );
 
             img.src = src;
         });
     }
 
-</script>
+    // Generate PDF
+    async function generatePDF() {
+        const text = document.getElementById("content").value.trim();
 
+        if (!text && images.length === 0) {
+            alert("Please enter text or add at least one image.");
+            return;
+        }
+
+        try {
+            const pdf = new jsPDF();
+
+            // Add text
+            if (text) {
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 20;
+
+                const lines = pdf.splitTextToSize(
+                    text,
+                    pageWidth - margin * 2
+                );
+
+                let y = margin;
+
+                pdf.setFont("helvetica", "normal");
+                pdf.setFontSize(12);
+
+                lines.forEach(line => {
+                    if (y > pageHeight - margin) {
+                        pdf.addPage();
+                        y = margin;
+                    }
+
+                    pdf.text(line, margin, y);
+                    y += 8;
+                });
+            }
+
+            // Add images
+            for (let i = 0; i < images.length; i++) {
+                const img = await loadImage(images[i].src);
+
+                // Add a page for each image.
+                // Reuse the first page if there is no text.
+                if (text || i > 0) {
+                    pdf.addPage();
+                }
+
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 10;
+
+                const scale = Math.min(
+                    (pageWidth - margin * 2) / img.width,
+                    (pageHeight - margin * 2) / img.height
+                );
+
+                const width = img.width * scale;
+                const height = img.height * scale;
+
+                const x = (pageWidth - width) / 2;
+                const y = (pageHeight - height) / 2;
+
+                // Convert image to JPEG
+                const canvas = document.createElement("canvas");
+                canvas.width = img.width;
+                canvas.height = img.height;
+
+                const ctx = canvas.getContext("2d");
+
+                if (!ctx) {
+                    throw new Error("Unable to process image.");
+                }
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+
+                const imageData = canvas.toDataURL("image/jpeg", 0.92);
+
+                pdf.addImage(
+                    imageData,
+                    "JPEG",
+                    x,
+                    y,
+                    width,
+                    height
+                );
+            }
+
+            // Download PDF
+            pdf.save("my-document.pdf");
+
+        } catch (error) {
+            console.error("PDF generation error:", error);
+            alert("PDF generation failed. Please try again with smaller images.");
+        }
+    }
+</script>
 </body>
 </html>
 ```
