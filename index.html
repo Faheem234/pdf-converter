@@ -23,13 +23,14 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+            min-height: 100vh;
         }
 
         .container {
             max-width: 800px;
             margin: auto;
-            background: white;
             padding: 30px;
+            background: white;
             border-radius: 15px;
             box-shadow: 0 5px 25px rgba(0, 0, 0, 0.1);
         }
@@ -38,6 +39,8 @@
             text-align: center;
             margin-top: 0;
             color: #222;
+            background: yellow;
+            padding: 10px;
         }
 
         .label {
@@ -65,7 +68,6 @@
             text-align: center;
             background: #f8fbff;
             cursor: pointer;
-            transition: 0.2s;
         }
 
         .upload-box:hover {
@@ -79,6 +81,12 @@
         .upload-text {
             color: blue;
             font-size: 16px;
+        }
+
+        .info {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
         }
 
         #preview {
@@ -135,18 +143,18 @@
         }
 
         button.download:disabled {
-            background: #777;
+            background: gray;
             cursor: not-allowed;
         }
 
-        .info {
-            margin-top: 10px;
-            color: #666;
-            font-size: 14px;
-        }
+        @media (max-width: 600px) {
+            body {
+                padding: 15px 10px;
+            }
 
-        #pdf {
-            background-color: yellow;
+            .container {
+                padding: 20px;
+            }
         }
     </style>
 </head>
@@ -155,9 +163,8 @@
 
 <div class="container">
 
-    <h1 id="pdf">PDF Converter</h1>
+    <h1>PDF Converter</h1>
 
-    <!-- TEXT INPUT -->
     <label class="label" for="content">
         Enter Text
     </label>
@@ -167,8 +174,7 @@
         placeholder="Enter your text here..."
     ></textarea>
 
-    <!-- IMAGE UPLOAD -->
-    <label class="label">
+    <label class="label" for="imageInput">
         Add Images
     </label>
 
@@ -186,15 +192,13 @@
         </div>
 
         <div class="info">
-            You can select multiple JPG, PNG or WebP images
+            Select multiple JPG, PNG or WebP images
         </div>
 
     </label>
 
-    <!-- IMAGE PREVIEW -->
     <div id="preview"></div>
 
-    <!-- DOWNLOAD BUTTON -->
     <button
         type="button"
         class="download"
@@ -203,23 +207,27 @@
         Download PDF
     </button>
 
+    <p class="info" id="status" role="status"></p>
+
 </div>
 
-<!-- LOAD JSPDF LIBRARY -->
+<!-- jsPDF library -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-<!-- MAIN JAVASCRIPT -->
 <script>
 
     // Get HTML elements
+
     const imageInput = document.getElementById("imageInput");
     const preview = document.getElementById("preview");
     const downloadButton = document.getElementById("downloadButton");
+    const status = document.getElementById("status");
+    const textInput = document.getElementById("content");
 
     // Store selected images
+
     let images = [];
 
-    // Allowed image formats
     const allowedTypes = [
         "image/jpeg",
         "image/png",
@@ -227,15 +235,15 @@
     ];
 
 
-    // ==================================
-    // IMAGE SELECTION
-    // ==================================
+    // =====================================
+    // SELECT IMAGES
+    // =====================================
 
     imageInput.addEventListener("change", function(event) {
 
         const files = Array.from(event.target.files);
 
-        files.forEach(file => {
+        files.forEach(function(file) {
 
             if (!allowedTypes.includes(file.type)) {
                 alert("Please select JPG, PNG or WebP images only.");
@@ -265,21 +273,20 @@
 
         });
 
-        // Allow selecting the same file again
         imageInput.value = "";
 
     });
 
 
-    // ==================================
-    // IMAGE PREVIEW
-    // ==================================
+    // =====================================
+    // SHOW IMAGE PREVIEW
+    // =====================================
 
     function showPreview() {
 
         preview.innerHTML = "";
 
-        images.forEach((image, index) => {
+        images.forEach(function(image, index) {
 
             const item = document.createElement("div");
             item.className = "image-item";
@@ -288,20 +295,17 @@
             img.src = image.src;
             img.alt = image.name;
 
-            const removeButton = document.createElement("button");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "remove-btn";
+            button.textContent = "×";
 
-            removeButton.type = "button";
-            removeButton.className = "remove-btn";
-            removeButton.textContent = "×";
-
-            removeButton.addEventListener("click", function() {
-
+            button.addEventListener("click", function() {
                 removeImage(index);
-
             });
 
             item.appendChild(img);
-            item.appendChild(removeButton);
+            item.appendChild(button);
 
             preview.appendChild(item);
 
@@ -310,9 +314,9 @@
     }
 
 
-    // ==================================
+    // =====================================
     // REMOVE IMAGE
-    // ==================================
+    // =====================================
 
     function removeImage(index) {
 
@@ -323,13 +327,13 @@
     }
 
 
-    // ==================================
+    // =====================================
     // LOAD IMAGE
-    // ==================================
+    // =====================================
 
     function loadImage(src) {
 
-        return new Promise((resolve, reject) => {
+        return new Promise(function(resolve, reject) {
 
             const img = new Image();
 
@@ -338,7 +342,7 @@
             };
 
             img.onerror = function() {
-                reject(new Error("Unable to load image."));
+                reject(new Error("Unable to load selected image."));
             };
 
             img.src = src;
@@ -348,45 +352,94 @@
     }
 
 
-    // ==================================
+    // =====================================
+    // CONVERT IMAGE TO JPEG
+    // =====================================
+
+    function convertImage(img) {
+
+        const maxDimension = 2000;
+
+        const scale = Math.min(
+            1,
+            maxDimension / Math.max(img.width, img.height)
+        );
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx) {
+            throw new Error("Unable to process image.");
+        }
+
+        ctx.fillStyle = "#ffffff";
+
+        ctx.fillRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        ctx.drawImage(
+            img,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        return canvas.toDataURL("image/jpeg", 0.90);
+
+    }
+
+
+    // =====================================
     // GENERATE PDF
-    // ==================================
+    // =====================================
 
     async function generatePDF() {
 
-        const text = document.getElementById("content").value.trim();
+        const text = textInput.value.trim();
 
-        // Check empty input
         if (!text && images.length === 0) {
 
-            alert("Please enter text or add at least one image.");
+            alert("Please enter text or select at least one image.");
 
             return;
 
         }
 
-        // Check PDF library
         if (!window.jspdf || !window.jspdf.jsPDF) {
 
-            alert("PDF library could not load. Please refresh the page.");
+            alert("PDF library failed to load. Check your internet connection and refresh.");
 
             return;
 
         }
 
-        // Prevent repeated clicks
         downloadButton.disabled = true;
         downloadButton.textContent = "Generating PDF...";
+        status.textContent = "Please wait...";
 
         try {
 
             const jsPDF = window.jspdf.jsPDF;
 
-            const pdf = new jsPDF();
+            const pdf = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4"
+            });
 
-            // ==================================
-            // ADD TEXT TO PDF
-            // ==================================
+
+            // =====================================
+            // ADD TEXT
+            // =====================================
 
             if (text) {
 
@@ -394,12 +447,11 @@
                 const pageHeight = pdf.internal.pageSize.getHeight();
 
                 const margin = 20;
-
-                const maxWidth = pageWidth - margin * 2;
+                const lineHeight = 7;
 
                 const lines = pdf.splitTextToSize(
                     text,
-                    maxWidth
+                    pageWidth - margin * 2
                 );
 
                 let y = margin;
@@ -407,40 +459,37 @@
                 pdf.setFont("helvetica", "normal");
                 pdf.setFontSize(12);
 
-                lines.forEach(line => {
+                lines.forEach(function(line) {
 
                     if (y > pageHeight - margin) {
 
                         pdf.addPage();
-
                         y = margin;
 
                     }
 
                     pdf.text(line, margin, y);
 
-                    y += 8;
+                    y += lineHeight;
 
                 });
 
             }
 
 
-            // ==================================
-            // ADD IMAGES TO PDF
-            // ==================================
+            // =====================================
+            // ADD IMAGES
+            // =====================================
 
             for (let i = 0; i < images.length; i++) {
 
                 const img = await loadImage(images[i].src);
 
-                // Reuse the first page if there is no text.
-                // Otherwise create a new page for each image.
+                // Add a new page if text or another image
+                // already occupies the first page.
 
                 if (text || i > 0) {
-
                     pdf.addPage();
-
                 }
 
                 const pageWidth = pdf.internal.pageSize.getWidth();
@@ -448,7 +497,6 @@
 
                 const margin = 10;
 
-                // Calculate image size
                 const scale = Math.min(
                     (pageWidth - margin * 2) / img.width,
                     (pageHeight - margin * 2) / img.height
@@ -457,42 +505,11 @@
                 const width = img.width * scale;
                 const height = img.height * scale;
 
-                // Center image
                 const x = (pageWidth - width) / 2;
                 const y = (pageHeight - height) / 2;
 
-                // Convert image to JPEG
-                const canvas = document.createElement("canvas");
+                const imageData = convertImage(img);
 
-                canvas.width = img.width;
-                canvas.height = img.height;
-
-                const ctx = canvas.getContext("2d");
-
-                if (!ctx) {
-
-                    throw new Error("Unable to process image.");
-
-                }
-
-                // White background
-                ctx.fillStyle = "#ffffff";
-
-                ctx.fillRect(
-                    0,
-                    0,
-                    canvas.width,
-                    canvas.height
-                );
-
-                ctx.drawImage(img, 0, 0);
-
-                const imageData = canvas.toDataURL(
-                    "image/jpeg",
-                    0.92
-                );
-
-                // Add image to PDF
                 pdf.addImage(
                     imageData,
                     "JPEG",
@@ -505,11 +522,13 @@
             }
 
 
-            // ==================================
+            // =====================================
             // DOWNLOAD PDF
-            // ==================================
+            // =====================================
 
             pdf.save("my-document.pdf");
+
+            status.textContent = "PDF generated successfully!";
 
         }
 
@@ -517,8 +536,10 @@
 
             console.error("PDF generation error:", error);
 
+            status.textContent = "PDF generation failed.";
+
             alert(
-                "PDF generation failed. Please try smaller images or refresh the page."
+                "PDF generation failed: " + error.message
             );
 
         }
@@ -533,9 +554,9 @@
     }
 
 
-    // ==================================
-    // BUTTON CLICK EVENT
-    // ==================================
+    // =====================================
+    // DOWNLOAD BUTTON EVENT
+    // =====================================
 
     downloadButton.addEventListener("click", generatePDF);
 
