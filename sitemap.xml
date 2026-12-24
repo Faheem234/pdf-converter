@@ -1,25 +1,10 @@
 
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-
-  <url>
-    <loc>https://faheem234.github.io/pdf-converter/</loc>
-  </url>
-
-  <url>
-    <loc>https://faheem234.github.io/pdf-converter/about.html</loc>
-  </url>
-
-  <url>
-    <loc>https://faheem234.github.io/pdf-converter/privacy-policy.html</loc>
-  </url>
-
-  <url>
-    <loc>https://faheem234.github.io/pdf-converter/contact.html</loc>
-  </url>
-
-  <url>
-    <loc>https://faheem234.github.io/pdf-converter/terms.html</loc>
-  </url>
-
+    <url>
+        <loc>https://faheem234.github.io/pdf-converter/</loc>
+    </url>
+    <url>
+        <loc>https://faheem234.github.io/pdf-converter/privacy-policy.html</loc>
+    </url>
 </urlset>
