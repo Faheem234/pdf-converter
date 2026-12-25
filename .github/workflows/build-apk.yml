@@ -17,14 +17,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Set up Java 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Build Capacitor Android Project
         run: |
+          rm -rf www android package.json package-lock.json capacitor.config.json
           mkdir -p www
           find . -maxdepth 1 -not -name '.' -not -name '..' -not -name '.git' -not -name '.github' -not -name 'www' -exec cp -r {} www/ \;
           npm init -y
