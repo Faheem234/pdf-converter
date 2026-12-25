@@ -707,7 +707,13 @@ footer a:hover {
  <strong>Choose images</strong>
  <p>JPG, PNG or WebP · 20 MB total</p>
  <button type="button" class="btn secondary" id="imageChoose">Select images</button>
- <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+<input
+  id="imageInput"
+  type="file"
+  accept="image/*"
+  multiple
+  hidden
+>
 </div>
 
 <div class="filelist" id="imageList"></div>
