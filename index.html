@@ -1008,19 +1008,27 @@ function busy(button,on,label) {
  }
 }
 
-function save(blob,name) {
- const url=URL.createObjectURL(blob);
- const a=document.createElement('a');
+async function save(blob, name) {
 
- a.href=url;
- a.download=name;
- a.style.display='none';
+  // Android APK download
+  if (window.AndroidBridge?.saveFile) {
+    await window.AndroidBridge.saveFile(blob, name);
+    return;
+  }
 
- document.body.appendChild(a);
- a.click();
- a.remove();
+  // Normal website download
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
 
- setTimeout(()=>URL.revokeObjectURL(url),30000);
+  a.href = url;
+  a.download = name;
+  a.style.display = 'none';
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 function requirePDF() {
