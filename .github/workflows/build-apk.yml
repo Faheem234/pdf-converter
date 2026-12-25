@@ -1,41 +1,54 @@
+
 name: Build PDF Converter APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout website files
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Set up Java 21
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
 
-      - name: Build Capacitor Android Project
+      - name: Install Capacitor and Android plugins
         run: |
-          rm -rf www android package.json package-lock.json capacitor.config.json
-          mkdir -p www
-          find . -maxdepth 1 -not -name '.' -not -name '..' -not -name '.git' -not -name '.github' -not -name 'www' -exec cp -r {} www/ \;
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          npx cap init "PDF Converter" "io.github.faheem234.pdfconverter" --web-dir="www"
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7
+
+      - name: Prepare website
+        run: |
+          mkdir -p www
+          find . -maxdepth 1 \
+            -not -name '.' \
+            -not -name '.git' \
+            -not -name '.github' \
+            -not -name 'www' \
+            -not -name 'node_modules' \
+            -exec cp -r {} www/ \;
+
+      - name: Configure Capacitor
+        run: |
+          npx cap init "PDF Converter" "io.github.faheem234.pdfconverter" --web-dir=www
           npx cap add android
           npx cap sync android
 
-      - name: Compile Debug APK
-        working-directory: ./android
+      - name: Build APK
+        working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -43,6 +56,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: pdf-converter-debug
+          name: PDF-Converter-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           
