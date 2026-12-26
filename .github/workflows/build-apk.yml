@@ -41,8 +41,8 @@ jobs:
             -not -name 'node_modules' \
             -exec cp -r {} www/ \;
 
-                - name: Bundle Android download bridge
-        run: |
+             - name: Bundle Android download bridge
+         run: |
           npx esbuild android-bridge-entry.js --bundle --format=iife --outfile=www/android-bridge.js
 
       - name: Configure Capacitor
