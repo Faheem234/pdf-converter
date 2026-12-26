@@ -1323,7 +1323,10 @@ $('imageGenerate').addEventListener('click',async()=>{
 
   addPageNumbers(pdf);
 
-  pdf.save(safeName($('imagePdfName').value,'my-document')+'.pdf');
+  await save(
+  pdf.output('blob'),
+  safeName($('imagePdfName').value,'my-document')+'.pdf'
+);
 
   $('imageStatus').textContent=
    'PDF created successfully with page numbers.';
@@ -1403,7 +1406,10 @@ $('textGenerate').addEventListener('click',()=>{
 
   addPageNumbers(pdf);
 
-  pdf.save(safeName($('textPdfName').value,'my-text-document')+'.pdf');
+  await save(
+  pdf.output('blob'),
+  safeName($('textPdfName').value,'my-text-document')+'.pdf'
+);
 
   $('textStatus').textContent=
    'PDF created successfully with page numbers.';
@@ -1502,10 +1508,10 @@ $('mergeBtn').addEventListener('click',async()=>{
 
   const bytes=await output.save();
 
-  save(
-   new Blob([bytes],{type:'application/pdf'}),
-   safeName($('mergeName').value,'merged-document')+'.pdf'
-  );
+  await save(
+  new Blob([bytes],{type:'application/pdf'}),
+  safeName($('mergeName').value,'merged-document')+'.pdf'
+);
 
   $('mergeStatus').textContent='PDF files merged successfully.';
 
@@ -1637,10 +1643,10 @@ $('pdfCompressBtn').addEventListener('click',async()=>{
 
   const blob=output.output('blob');
 
-  save(
-   blob,
-   safeName($('pdfCompressName').value,'compressed-document')+'.pdf'
-  );
+  await save(
+  blob,
+  safeName($('pdfCompressName').value,'compressed-document')+'.pdf'
+);
 
   const change=
    ((pdfFile.size-blob.size)/pdfFile.size)*100;
@@ -1815,10 +1821,10 @@ $('jpgCompressBtn').addEventListener('click',async()=>{
    compressionOptions:{level:5}
   });
 
-  save(
-   zipBlob,
-   'compressed-jpg-images.zip'
-  );
+  await save(
+  zipBlob,
+  'compressed-jpg-images.zip'
+);
 
   $('jpgStatus').textContent=
    'Complete! All compressed JPG images are in one ZIP file.';
