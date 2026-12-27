@@ -28,7 +28,7 @@ jobs:
       - name: Install Capacitor and Android plugins
         run: |
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7 esbuild
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7 @capacitor/assets@4 esbuild
 
       - name: Prepare website
         run: |
@@ -47,7 +47,7 @@ jobs:
 
       - name: Configure Capacitor
         run: |
-          npx cap init "PDF Converter" "io.github.faheem234.pdfconverter" --web-dir=www
+          npx cap init "PdfMars" "io.github.faheem234.pdfconverter" --web-dir=www
           npx cap add android
           npx cap sync android
 
