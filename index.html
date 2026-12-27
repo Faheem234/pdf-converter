@@ -963,6 +963,7 @@ const panels = {
 const toolHistory = [];
 
 window.handleAndroidBack = function() {
+window.handleAndroidBack = function() {
   if (toolHistory.length > 0) {
     activeTool = toolHistory.pop();
 
@@ -977,6 +978,21 @@ window.handleAndroidBack = function() {
     return true;
   }
 
+  if (activeTool !== "image") {
+    activeTool = "image";
+
+    document.querySelectorAll("[data-tool]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tool === "image");
+    });
+
+    Object.entries(panels).forEach(([key, panel]) => {
+      panel.hidden = key !== "image";
+    });
+
+    return true;
+  }
+
+  window.location.reload();
   return true;
 };
 
