@@ -645,7 +645,7 @@ footer a:hover {
   inset: 0;
   z-index: 99999;
   background: #071B49;
-  display: none;
+  display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
@@ -1920,11 +1920,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (window.Capacitor &&
       window.Capacitor.isNativePlatform()) {
-    splash.style.display = "flex";
 
     setTimeout(function () {
       splash.style.display = "none";
     }, 2000);
+
+  } else {
+    splash.style.display = "none";
   }
 });
      </script>
