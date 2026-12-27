@@ -1,5 +1,6 @@
+
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
+import { App } from '@capacitor/app';
 
 async function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -21,16 +22,19 @@ async function saveFile(blob, filename) {
   const result = await Filesystem.writeFile({
     path: `PDF-Converter/${Date.now()}-${filename}`,
     data: base64,
-    directory: Directory.Cache,
+    directory: Directory.Documents,
     recursive: true
   });
 
-  await Share.share({
-    title: filename,
-    text: 'Created using PDF Converter',
-    url: result.uri,
-    dialogTitle: 'Save or share your file'
-  });
+  alert('File saved successfully!');
+
+  return result;
 }
 
 window.AndroidBridge = { saveFile };
+
+App.addListener('backButton', () => {
+  if (typeof window.handleAndroidBack === 'function') {
+    window.handleAndroidBack();
+  }
+});
