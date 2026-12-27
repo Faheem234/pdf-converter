@@ -639,11 +639,46 @@ footer a:hover {
   width:30px;
  }
 }
+ /* PdfMars Welcome Screen */
+#splashScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #071B49;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  text-align: center;
+}
+
+#splashScreen img {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+}
+
+#splashScreen h1 {
+  font-size: 32px;
+  margin: 18px 0 8px;
+}
+
+#splashScreen p {
+  color: #c8d8ff;
+  font-size: 14px;
+ }
 </style>
  <link rel="icon" type="image/png" href="resources/icon.png">
 </head>
 
 <body>
+ <!-- PdfMars Welcome Screen -->
+<div id="splashScreen">
+  <img src="resources/icon.png" alt="PdfMars Logo">
+  <h1>PdfMars</h1>
+  <p>Explore. Convert. Simplify.</p>
+</div>
 
 <header>
  <span class="logo">PDF🚀</span>
@@ -1879,4 +1914,18 @@ $('jpgCompressBtn').addEventListener('click',async()=>{
 </script>
 
 </body>
+ <script>
+document.addEventListener("DOMContentLoaded", function () {
+  const splash = document.getElementById("splashScreen");
+
+  if (window.Capacitor &&
+      window.Capacitor.isNativePlatform()) {
+    splash.style.display = "flex";
+
+    setTimeout(function () {
+      splash.style.display = "none";
+    }, 2000);
+  }
+});
+     </script>
 </html>
