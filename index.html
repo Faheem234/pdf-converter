@@ -959,6 +959,26 @@ const panels = {
  pdfcompress:$('pdfcompressPanel'),
  jpg:$('jpgPanel')
 };
+ let activeTool = "image";
+const toolHistory = [];
+
+window.handleAndroidBack = function() {
+  if (toolHistory.length > 0) {
+    activeTool = toolHistory.pop();
+
+    document.querySelectorAll("[data-tool]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tool === activeTool);
+    });
+
+    Object.entries(panels).forEach(([key, panel]) => {
+      panel.hidden = key !== activeTool;
+    });
+
+    return true;
+  }
+
+  return true;
+};
 
 // ---------------------------------
 // TOOL NAVIGATION
