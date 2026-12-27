@@ -984,19 +984,23 @@ window.handleAndroidBack = function() {
 // TOOL NAVIGATION
 // ---------------------------------
 
-document.querySelector('.tools').addEventListener('click',e=>{
- const tab=e.target.closest('button[data-tool]');
- if(!tab) return;
+document.querySelectorAll("[data-tool]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const key = btn.dataset.tool;
 
- const key=tab.dataset.tool;
+    if (key === activeTool) return;
 
- document.querySelectorAll('.tool').forEach(b=>{
-  b.classList.toggle('active',b===tab);
- });
+    toolHistory.push(activeTool);
+    activeTool = key;
 
- Object.entries(panels).forEach(([k,p])=>{
-  p.hidden=k!==key;
- });
+    document.querySelectorAll("[data-tool]").forEach(b => {
+      b.classList.toggle("active", b.dataset.tool === key);
+    });
+
+    Object.entries(panels).forEach(([k, p]) => {
+      p.hidden = k !== key;
+    });
+  });
 });
 
 $('year').textContent=new Date().getFullYear();
