@@ -22,16 +22,11 @@ async function saveFile(blob, filename) {
   const result = await Filesystem.writeFile({
     path: `PDF-Converter/${Date.now()}-${filename}`,
     data: base64,
-    directory: Directory.Cache,
+    directory: Directory.Documents,
     recursive: true
   });
 
-  await Share.share({
-    title: filename,
-    text: 'Created using PDF Converter',
-    url: result.uri,
-    dialogTitle: 'Save or share your file'
-  });
-}
+  alert('PDF saved successfully in Documents/PDF-Converter!');
 
-window.AndroidBridge = { saveFile };
+  return result;
+}
