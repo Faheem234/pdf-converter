@@ -15,7 +15,32 @@ async function blobToBase64(blob) {
     reader.readAsDataURL(blob);
   });
 }
+function showSaveToast(message) {
+  const toast = document.createElement('div');
 
+  toast.textContent = message;
+
+  toast.style.cssText = `
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #198754;
+    color: white;
+    padding: 14px 22px;
+    border-radius: 25px;
+    z-index: 999999;
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+  `;
+
+  document.body.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 2500);
+}
 async function saveFile(blob, filename) {
   const base64 = await blobToBase64(blob);
 
@@ -26,7 +51,7 @@ async function saveFile(blob, filename) {
     recursive: true
   });
 
-  alert('File saved successfully!');
+  showSaveToast('File saved successfully!');
 
   return result;
 }
