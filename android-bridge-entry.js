@@ -50,10 +50,23 @@ async function saveFile(blob, filename) {
     directory: Directory.Documents,
     recursive: true
   });
+showSaveToast('File saved successfully!');
 
-  showSaveToast('File saved successfully!');
+const permission = await LocalNotifications.requestPermissions();
 
-  return result;
+if (permission.display === 'granted') {
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        title: 'PdfMars',
+        body: `${filename} saved successfully!`,
+        id: Date.now() % 2147483647
+      }
+    ]
+  });
+}
+
+return result;
 }
 
 window.AndroidBridge = {
