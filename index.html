@@ -995,8 +995,8 @@ const panels = {
 };
  let activeTool = "image";
 const toolHistory = [];
-window.handleAndroidBack = function() {
  let lastBackPress = 0;
+window.handleAndroidBack = function() {
   if (toolHistory.length > 0) {
     activeTool = toolHistory.pop();
 
