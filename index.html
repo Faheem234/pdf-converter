@@ -1028,7 +1028,7 @@ window.handleAndroidBack = function() {
   const now = Date.now();
 
 if (now - lastBackPress < 2000) {
-  window.Capacitor.Plugins.App.exitApp();
+  window.AndroidBridge.exitApp();
 } else {
   lastBackPress = now;
 
