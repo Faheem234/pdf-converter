@@ -31,7 +31,10 @@ async function saveFile(blob, filename) {
   return result;
 }
 
-window.AndroidBridge = { saveFile };
+window.AndroidBridge = {
+  saveFile,
+  exitApp: () => App.exitApp()
+};
 
 App.addListener('backButton', () => {
   if (typeof window.handleAndroidBack === 'function') {
