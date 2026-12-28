@@ -1034,6 +1034,7 @@ if (hasUnfinishedImageWork) {
   const now = Date.now();
 
 if (now - lastBackPress < 2000) {
+ let lastBackPress = 0;
   window.AndroidBridge.exitApp();
 } else {
   lastBackPress = now;
