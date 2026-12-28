@@ -1024,7 +1024,13 @@ window.handleAndroidBack = function() {
 
     return true;
   }
+const hasUnfinishedImageWork =
+  images.length > 0 || $('pdfText').value.trim().length > 0;
 
+if (hasUnfinishedImageWork) {
+  window.location.reload();
+  return true;
+}
   const now = Date.now();
 
 if (now - lastBackPress < 2000) {
