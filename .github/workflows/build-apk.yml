@@ -1,9 +1,10 @@
 
 name: Build PdfMars APK
-
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - live-download-progress
   workflow_dispatch:
 
 jobs:
