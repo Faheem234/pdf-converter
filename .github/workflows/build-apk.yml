@@ -61,6 +61,28 @@ jobs:
 
           npx cap add android
 
+          # Copy the custom notification plugin
+          mkdir -p android/app/src/main/java/io/github/faheem234/pdfconverter
+
+          cp native/android/DownloadProgressPlugin.java \
+            android/app/src/main/java/io/github/faheem234/pdfconverter/
+
+          # Register the custom Capacitor plugin
+          cat > android/app/src/main/java/io/github/faheem234/pdfconverter/MainActivity.java <<'EOF'
+          package io.github.faheem234.pdfconverter;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(DownloadProgressPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+
           npx capacitor-assets generate --android \
             --assetPath resources \
             --iconBackgroundColor '#071B49' \
