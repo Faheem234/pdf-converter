@@ -64,6 +64,22 @@ function showSaveToast(message) {
   }, 2500);
 }
 
+function getMimeType(filename) {
+  const extension = filename.split('.').pop().toLowerCase();
+
+  const mimeTypes = {
+    pdf: 'application/pdf',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    gif: 'image/gif',
+    bmp: 'image/bmp'
+  };
+
+  return mimeTypes[extension] || 'application/octet-stream';
+}
+
 async function saveFile(blob, filename) {
   let canNotify = false;
 
@@ -95,7 +111,10 @@ async function saveFile(blob, filename) {
 
     if (canNotify) {
       try {
-        await DownloadProgress.complete();
+        await DownloadProgress.complete({
+          uri: result.uri,
+          mimeType: getMimeType(filename)
+        });
       } catch (error) {
         console.log('Completion notification failed:', error);
       }
