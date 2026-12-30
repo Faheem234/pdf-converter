@@ -1,10 +1,31 @@
 
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { App } from '@capacitor/app';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { registerPlugin } from '@capacitor/core';
 
-async function blobToBase64(blob) {
+const DownloadProgress = registerPlugin('DownloadProgress');
+
+async function blobToBase64(blob, canNotify) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
+    let lastProgress = -1;
+
+    reader.onprogress = event => {
+      if (event.lengthComputable && canNotify) {
+        const progress = Math.min(
+          95,
+          Math.floor((event.loaded / event.total) * 95)
+        );
+
+        if (progress !== lastProgress) {
+          lastProgress = progress;
+          DownloadProgress.update({ progress }).catch(error => {
+            console.log('Progress update failed:', error);
+          });
+        }
+      }
+    };
 
     reader.onload = () => {
       resolve(reader.result.split(',')[1]);
@@ -15,6 +36,7 @@ async function blobToBase64(blob) {
     reader.readAsDataURL(blob);
   });
 }
+
 function showSaveToast(message) {
   const toast = document.createElement('div');
 
@@ -41,32 +63,51 @@ function showSaveToast(message) {
     toast.remove();
   }, 2500);
 }
+
 async function saveFile(blob, filename) {
-  const base64 = await blobToBase64(blob);
+  let canNotify = false;
 
-  const result = await Filesystem.writeFile({
-    path: `PDF-Converter/${Date.now()}-${filename}`,
-    data: base64,
-    directory: Directory.Documents,
-    recursive: true
-  });
-showSaveToast('File saved successfully!');
+  try {
+    const permission = await LocalNotifications.requestPermissions();
+    canNotify = permission.display === 'granted';
+  } catch (error) {
+    console.log('Notification permission unavailable:', error);
+  }
 
-const permission = await LocalNotifications.requestPermissions();
+  if (canNotify) {
+    try {
+      await DownloadProgress.start();
+    } catch (error) {
+      console.log('Progress notification unavailable:', error);
+      canNotify = false;
+    }
+  }
 
-if (permission.display === 'granted') {
-  await LocalNotifications.schedule({
-    notifications: [
-      {
-        title: 'PdfMars',
-        body: `${filename} saved successfully!`,
-        id: Date.now() % 2147483647
+  try {
+    const base64 = await blobToBase64(blob, canNotify);
+
+    const result = await Filesystem.writeFile({
+      path: `PDF-Converter/${Date.now()}-${filename}`,
+      data: base64,
+      directory: Directory.Documents,
+      recursive: true
+    });
+
+    if (canNotify) {
+      try {
+        await DownloadProgress.complete();
+      } catch (error) {
+        console.log('Completion notification failed:', error);
       }
-    ]
-  });
-}
+    }
 
-return result;
+    showSaveToast('File saved successfully!');
+
+    return result;
+
+  } catch (error) {
+    throw error;
+  }
 }
 
 window.AndroidBridge = {
