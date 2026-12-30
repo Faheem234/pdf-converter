@@ -1,5 +1,6 @@
 
 name: Build PdfMars APK
+
 on:
   push:
     branches:
@@ -62,13 +63,13 @@ jobs:
 
           npx cap add android
 
-          # Copy the custom notification plugin
+          # Copy custom notification plugin
           mkdir -p android/app/src/main/java/io/github/faheem234/pdfconverter
 
           cp native/android/DownloadProgressPlugin.java \
             android/app/src/main/java/io/github/faheem234/pdfconverter/
 
-          # Register the custom Capacitor plugin
+          # Register custom Capacitor plugin
           cat > android/app/src/main/java/io/github/faheem234/pdfconverter/MainActivity.java <<'EOF'
           package io.github.faheem234.pdfconverter;
 
@@ -83,6 +84,46 @@ jobs:
               }
           }
           EOF
+
+          # Create FileProvider paths configuration
+          mkdir -p android/app/src/main/res/xml
+
+          cat > android/app/src/main/res/xml/file_paths.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <external-path
+                  name="pdfmars_documents"
+                  path="Documents/PDF-Converter/" />
+          </paths>
+          EOF
+
+          # Register FileProvider in AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          provider = """
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+          """
+
+          if "androidx.core.content.FileProvider" not in content:
+              content = content.replace(
+                  "</application>",
+                  provider + "\n    </application>"
+              )
+
+          manifest.write_text(content)
+          PY
 
           npx capacitor-assets generate --android \
             --assetPath resources \
