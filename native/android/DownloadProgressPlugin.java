@@ -4,10 +4,17 @@ package io.github.faheem234.pdfconverter;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
+import android.content.ClipData;
+import android.net.Uri;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.FileProvider;
+
+import java.io.File;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -83,7 +90,12 @@ public class DownloadProgressPlugin extends Plugin {
 
     @PluginMethod
     public void complete(PluginCall call) {
-        Notification notification =
+        createChannel();
+
+        String fileUri = call.getString("uri");
+        String mimeType = call.getString("mimeType", "application/pdf");
+
+        NotificationCompat.Builder builder =
             new NotificationCompat.Builder(getContext(), CHANNEL_ID)
                 .setSmallIcon(getContext().getApplicationInfo().icon)
                 .setContentTitle("PdfMars")
@@ -91,15 +103,65 @@ public class DownloadProgressPlugin extends Plugin {
                 .setOngoing(false)
                 .setAutoCancel(true)
                 .setProgress(0, 0, false)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .build();
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+
+        if (fileUri != null && !fileUri.isEmpty()) {
+            try {
+                Uri sourceUri = Uri.parse(fileUri);
+                Uri contentUri;
+
+                if ("content".equals(sourceUri.getScheme())) {
+                    contentUri = sourceUri;
+                } else {
+                    File file = new File(sourceUri.getPath());
+
+                    contentUri = FileProvider.getUriForFile(
+                        getContext(),
+                        getContext().getPackageName() + ".fileprovider",
+                        file
+                    );
+                }
+
+                Intent openIntent = new Intent(Intent.ACTION_VIEW);
+                openIntent.setDataAndType(contentUri, mimeType);
+                openIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                openIntent.setClipData(
+                    ClipData.newUri(
+                        getContext().getContentResolver(),
+                        "PdfMars file",
+                        contentUri
+                    )
+                );
+
+                PendingIntent openPendingIntent =
+                    PendingIntent.getActivity(
+                        getContext(),
+                        NOTIFICATION_ID,
+                        openIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT |
+                        PendingIntent.FLAG_IMMUTABLE
+                    );
+
+                builder.addAction(
+                    android.R.drawable.ic_menu_view,
+                    "OPEN",
+                    openPendingIntent
+                );
+
+            } catch (Exception error) {
+                android.util.Log.e(
+                    "PdfMars",
+                    "Unable to create file open action",
+                    error
+                );
+            }
+        }
 
         NotificationManager manager =
             (NotificationManager) getContext()
                 .getSystemService(Context.NOTIFICATION_SERVICE);
 
-        manager.notify(NOTIFICATION_ID, notification);
+        manager.notify(NOTIFICATION_ID, builder.build());
         call.resolve();
     }
 }
-
