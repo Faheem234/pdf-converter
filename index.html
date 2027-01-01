@@ -956,9 +956,49 @@ footer a:hover {
 <div class="status" id="jpgStatus" aria-live="polite"></div>
 <div class="preview-grid" id="jpgPreview"></div>
 
-</div>
+</div> <!-- jpgPanel ends -->
+
+
+<!-- PDF AND IMAGE FILE VIEWER -->
+<div class="panel" id="viewerPanel" hidden>
+
+  <h2>PdfMars File Viewer</h2>
+  <p class="desc" id="viewerFileName">Opening your file...</p>
+
+  <!-- PDF viewer -->
+  <div id="pdfViewerArea" hidden>
+    <div class="grid2">
+      <button type="button" class="btn secondary" id="viewerPrev">
+        Previous
+      </button>
+      <button type="button" class="btn secondary" id="viewerNext">
+        Next
+      </button>
+    </div>
+
+    <p class="status" id="viewerPageStatus"></p>
+
+    <div style="width:100%; overflow:auto;">
+      <canvas id="viewerPdfCanvas"
+        style="display:block; max-width:100%; height:auto; margin:auto;">
+      </canvas>
+    </div>
+  </div>
+
+  <!-- Image viewer -->
+  <div id="imageViewerArea" hidden>
+    <img
+      id="viewerImage"
+      alt="Opened image"
+      style="display:block; max-width:100%; max-height:75vh; margin:auto; object-fit:contain;"
+    >
+  </div>
+
+  <div class="status" id="viewerStatus" aria-live="polite"></div>
 
 </div>
+
+</div> <!-- Main tools container ends -->
 
 <aside>
 
