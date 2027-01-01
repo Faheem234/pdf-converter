@@ -63,10 +63,10 @@ jobs:
 
           npx cap add android
 
-          # Copy custom notification plugin
+          # Create native plugin directory
           mkdir -p android/app/src/main/java/io/github/faheem234/pdfconverter
 
-          
+          # Copy download notification plugin
           cp native/android/DownloadProgressPlugin.java \
             android/app/src/main/java/io/github/faheem234/pdfconverter/
 
@@ -229,8 +229,10 @@ jobs:
                   path="Documents/PDF-Converter/" />
           </paths>
           EOF
-          # Register FileProvider in AndroidManifest.xml
+
+          # Register FileProvider and external file-opening intent filters
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
@@ -251,17 +253,69 @@ jobs:
           if "androidx.core.content.FileProvider" not in content:
               content = content.replace(
                   "</application>",
-                  provider + "\n    </application>"
+                  provider + "\\n    </application>"
+              )
+
+          intent_filters = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="content" android:mimeType="application/pdf" />
+                      <data android:scheme="file" android:mimeType="application/pdf" />
+                  </intent-filter>
+
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="content" android:mimeType="image/*" />
+                      <data android:scheme="file" android:mimeType="image/*" />
+                  </intent-filter>
+          """
+
+          if "pdfmars_external_file_filters" not in content:
+              match = re.search(
+                  r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>.*?</activity>',
+                  content,
+                  re.DOTALL
+              )
+
+              if not match:
+                  raise SystemExit("MainActivity not found in AndroidManifest.xml")
+
+              activity = match.group(0)
+
+              if 'android:exported="true"' not in activity:
+                  activity = activity.replace(
+                      ">",
+                      ' android:exported="true">',
+                      1
+                  )
+
+              activity = activity.replace(
+                  "</activity>",
+                  "    <!-- pdfmars_external_file_filters -->\\n"
+                  + intent_filters
+                  + "\\n    </activity>"
+              )
+
+              content = (
+                  content[:match.start()]
+                  + activity
+                  + content[match.end():]
               )
 
           manifest.write_text(content)
           PY
 
+          # Generate PdfMars app icon and splash screen
           npx capacitor-assets generate --android \
             --assetPath resources \
             --iconBackgroundColor '#071B49' \
             --splashBackgroundColor '#071B49'
 
+          # Sync Capacitor Android project
           npx cap sync android
 
       - name: Compile Debug APK
