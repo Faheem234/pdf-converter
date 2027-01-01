@@ -88,13 +88,29 @@ jobs:
           # Create FileProvider paths configuration
           mkdir -p android/app/src/main/res/xml
 
-          cat > android/app/src/main/res/xml/file_paths.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <paths>
-              <external-path
-                  name="pdfmars_documents"
-                  path="Documents/PDF-Converter/" />
-          </paths>
+                    # Register custom Capacitor plugins
+          cat > android/app/src/main/java/io/github/faheem234/pdfconverter/MainActivity.java <<'EOF'
+          package io.github.faheem234.pdfconverter;
+
+          import android.os.Bundle;
+          import android.content.Intent;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(DownloadProgressPlugin.class);
+                  registerPlugin(IncomingFilePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+              }
+          }
           EOF
 
           # Register FileProvider in AndroidManifest.xml
