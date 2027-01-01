@@ -1,5 +1,5 @@
 
-import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { registerPlugin, Capacitor } from '@capacitor/core';
@@ -7,26 +7,12 @@ import { registerPlugin, Capacitor } from '@capacitor/core';
 const DownloadProgress = registerPlugin('DownloadProgress');
 const IncomingFile = registerPlugin('IncomingFile');
 
-async function blobToBase64(blob, canNotify) {
+const CHUNK_SIZE = 512 * 1024;
+
+// Convert only one small Blob chunk to Base64.
+async function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    let lastProgress = -1;
-
-    reader.onprogress = event => {
-      if (event.lengthComputable && canNotify) {
-        const progress = Math.min(
-          95,
-          Math.floor((event.loaded / event.total) * 95)
-        );
-
-        if (progress !== lastProgress) {
-          lastProgress = progress;
-          DownloadProgress.update({ progress }).catch(error => {
-            console.log('Progress update failed:', error);
-          });
-        }
-      }
-    };
 
     reader.onload = () => {
       resolve(reader.result.split(',')[1]);
@@ -83,6 +69,8 @@ function getMimeType(filename) {
 
 async function saveFile(blob, filename) {
   let canNotify = false;
+  let filePath = null;
+  let fileCreated = false;
 
   try {
     const permission = await LocalNotifications.requestPermissions();
@@ -101,14 +89,63 @@ async function saveFile(blob, filename) {
   }
 
   try {
-    const base64 = await blobToBase64(blob, canNotify);
+    filePath = `PDF-Converter/${Date.now()}-${filename}`;
 
-    const result = await Filesystem.writeFile({
-      path: `PDF-Converter/${Date.now()}-${filename}`,
-      data: base64,
-      directory: Directory.Documents,
-      recursive: true
-    });
+    let result = null;
+    let lastProgress = -1;
+
+    // Write the PDF in small chunks.
+    for (
+      let offset = 0;
+      offset < blob.size;
+      offset += CHUNK_SIZE
+    ) {
+      const end = Math.min(offset + CHUNK_SIZE, blob.size);
+
+      const chunk = blob.slice(offset, end);
+
+      const base64 = await blobToBase64(chunk);
+
+      if (offset === 0) {
+        // Create the file using the first chunk.
+        result = await Filesystem.writeFile({
+          path: filePath,
+          data: base64,
+          directory: Directory.Documents,
+          recursive: true,
+          encoding: Encoding.BASE64
+        });
+
+        fileCreated = true;
+
+      } else {
+        // Append each remaining chunk.
+        await Filesystem.appendFile({
+          path: filePath,
+          data: base64,
+          directory: Directory.Documents,
+          encoding: Encoding.BASE64
+        });
+      }
+
+      // Update download progress.
+      if (canNotify) {
+        const progress = Math.min(
+          95,
+          Math.floor((end / blob.size) * 95)
+        );
+
+        if (progress !== lastProgress) {
+          lastProgress = progress;
+
+          try {
+            await DownloadProgress.update({ progress });
+          } catch (error) {
+            console.log('Progress update failed:', error);
+          }
+        }
+      }
+    }
 
     if (canNotify) {
       try {
@@ -126,6 +163,19 @@ async function saveFile(blob, filename) {
     return result;
 
   } catch (error) {
+
+    // Remove an incomplete file if saving failed.
+    if (fileCreated && filePath) {
+      try {
+        await Filesystem.deleteFile({
+          path: filePath,
+          directory: Directory.Documents
+        });
+      } catch (cleanupError) {
+        console.log('Incomplete file cleanup failed:', cleanupError);
+      }
+    }
+
     throw error;
   }
 }
