@@ -2,9 +2,10 @@
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, Capacitor } from '@capacitor/core';
 
 const DownloadProgress = registerPlugin('DownloadProgress');
+const IncomingFile = registerPlugin('IncomingFile');
 
 async function blobToBase64(blob, canNotify) {
   return new Promise((resolve, reject) => {
@@ -129,8 +130,29 @@ async function saveFile(blob, filename) {
   }
 }
 
+// Receive a PDF or image selected from another Android app.
+async function getPendingFile() {
+  if (!Capacitor.isNativePlatform()) {
+    return null;
+  }
+
+  const file = await IncomingFile.getPendingFile();
+
+  if (!file || !file.path) {
+    return null;
+  }
+
+  return {
+    name: file.name,
+    mimeType: file.mimeType,
+    path: file.path,
+    url: Capacitor.convertFileSrc(file.path)
+  };
+}
+
 window.AndroidBridge = {
   saveFile,
+  getPendingFile,
   exitApp: () => App.exitApp()
 };
 
