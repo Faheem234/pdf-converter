@@ -1609,52 +1609,71 @@ choose('mergeChoose','mergeInput',files=>{
  renderMerge();
 });
 
-$('mergeBtn').addEventListener('click',async()=>{
- const button=$('mergeBtn');
 
- if(mergeFiles.length<2) return;
+$('mergeBtn').addEventListener('click', async () => {
+  const button = $('mergeBtn');
 
- busy(button,true,'Merging…');
+  if (mergeFiles.length < 2) return;
 
- try {
-  if(!window.PDFLib) {
-   throw Error('PDF merge library did not load. Refresh the page.');
+  busy(button, true, 'Merging…');
+
+  try {
+    if (!window.PDFLib) {
+      throw Error('PDF merge library did not load. Refresh the page.');
+    }
+
+    const output = await PDFLib.PDFDocument.create();
+
+    const batchSize = 20;
+
+    for (let i = 0; i < mergeFiles.length; i++) {
+      $('mergeStatus').textContent =
+        `Loading file ${i + 1} of ${mergeFiles.length}…`;
+
+      const fileBytes = await mergeFiles[i].arrayBuffer();
+
+      const source = await PDFLib.PDFDocument.load(fileBytes);
+
+      const pageIndices = source.getPageIndices();
+
+      for (let start = 0; start < pageIndices.length; start += batchSize) {
+        const batch = pageIndices.slice(start, start + batchSize);
+
+        $('mergeStatus').textContent =
+          `Merging file ${i + 1}: pages ${Math.min(start + batchSize, pageIndices.length)} of ${pageIndices.length}…`;
+
+        const pages = await output.copyPages(source, batch);
+
+        pages.forEach(page => output.addPage(page));
+
+        // Allow the interface to update between batches.
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+
+    $('mergeStatus').textContent = 'Preparing merged PDF…';
+
+    const bytes = await output.save({
+      useObjectStreams: true
+    });
+
+    await save(
+      new Blob([bytes], { type: 'application/pdf' }),
+      safeName($('mergeName').value, 'merged-document') + '.pdf'
+    );
+
+    $('mergeStatus').textContent =
+      'PDF files merged successfully.';
+
+  } catch (error) {
+    console.error(error);
+
+    $('mergeStatus').textContent =
+      error.message || 'Could not merge these PDFs.';
+
+  } finally {
+    busy(button, false);
   }
-
-  const output=await PDFLib.PDFDocument.create();
-
-  for(let i=0;i<mergeFiles.length;i++) {
-   $('mergeStatus').textContent=
-    `Merging file ${i+1} of ${mergeFiles.length}…`;
-
-   const source=await PDFLib.PDFDocument.load(
-    await mergeFiles[i].arrayBuffer()
-   );
-
-   const pages=await output.copyPages(
-    source,
-    source.getPageIndices()
-   );
-
-   pages.forEach(page=>output.addPage(page));
-  }
-
-  const bytes=await output.save();
-
-  await save(
-  new Blob([bytes],{type:'application/pdf'}),
-  safeName($('mergeName').value,'merged-document')+'.pdf'
-);
-
-  $('mergeStatus').textContent='PDF files merged successfully.';
-
- } catch(error) {
-  console.error(error);
-  $('mergeStatus').textContent=
-   error.message||'Could not merge these PDFs.';
- } finally {
-  busy(button,false);
- }
 });
 
 // ---------------------------------
