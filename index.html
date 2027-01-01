@@ -1707,113 +1707,167 @@ choose('pdfChoose','pdfInput',files=>{
  $('pdfStatus').textContent='';
 });
 
-$('pdfCompressBtn').addEventListener('click',async()=>{
- const button=$('pdfCompressBtn');
+$('pdfCompressBtn').addEventListener('click', async () => {
+  const button = $('pdfCompressBtn');
 
- if(!pdfFile) return;
+  if (!pdfFile) return;
 
- busy(button,true,'Compressing…');
+  busy(button, true, 'Compressing…');
 
- try {
-  const jsPDF=requirePDF();
+  let source = null;
+  let output = null;
 
-  if(!window.pdfjsLib) {
-   throw Error('PDF reader library did not load. Refresh the page.');
-  }
+  try {
+    const jsPDF = requirePDF();
 
-  pdfjsLib.GlobalWorkerOptions.workerSrc=
-   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    if (!window.pdfjsLib) {
+      throw Error('PDF reader library did not load. Refresh the page.');
+    }
 
-  const quality=$('pdfQuality').value;
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  const scale=
-   quality==='small'?1.1:
-   quality==='best'?1.8:1.4;
+    const quality = $('pdfQuality').value;
 
-  const jpeg=
-   quality==='small'?.48:
-   quality==='best'?.82:.68;
+    const scale =
+      quality === 'small' ? 1.0 :
+      quality === 'best' ? 1.5 : 1.2;
 
-  const source=await pdfjsLib.getDocument({
-   data:await pdfFile.arrayBuffer()
-  }).promise;
+    const jpeg =
+      quality === 'small' ? 0.40 :
+      quality === 'best' ? 0.78 : 0.60;
 
-  let output=null;
+    $('pdfStatus').textContent = 'Loading PDF…';
 
-  for(let n=1;n<=source.numPages;n++) {
-   $('pdfStatus').textContent=
-    `Processing page ${n} of ${source.numPages}…`;
-
-   const page=await source.getPage(n);
-   const viewport=page.getViewport({scale});
-
-   const canvas=document.createElement('canvas');
-   const context=canvas.getContext('2d',{alpha:false});
-
-   canvas.width=Math.ceil(viewport.width);
-   canvas.height=Math.ceil(viewport.height);
-
-   await page.render({
-    canvasContext:context,
-    viewport
-   }).promise;
-
-   const data=canvas.toDataURL('image/jpeg',jpeg);
-
-   if(!output) {
-    output=new jsPDF({
-     unit:'pt',
-     format:[viewport.width,viewport.height],
-     compress:true
-    });
-   } else {
-    output.addPage(
-     [viewport.width,viewport.height],
-     viewport.width>viewport.height?'landscape':'portrait'
+    const inputBytes = new Uint8Array(
+      await pdfFile.arrayBuffer()
     );
-   }
 
-   output.addImage(
-    data,
-    'JPEG',
-    0,
-    0,
-    viewport.width,
-    viewport.height,
-    undefined,
-    'FAST'
-   );
+    source = await pdfjsLib.getDocument({
+      data: inputBytes
+    }).promise;
 
-   // Release canvas memory between pages.
-   canvas.width=1;
-   canvas.height=1;
+    for (let n = 1; n <= source.numPages; n++) {
+      $('pdfStatus').textContent =
+        `Processing page ${n} of ${source.numPages}…`;
+
+      const page = await source.getPage(n);
+
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.createElement('canvas');
+
+      const context = canvas.getContext('2d', {
+        alpha: false
+      });
+
+      if (!context) {
+        throw Error('Could not create PDF rendering canvas.');
+      }
+
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      try {
+        await page.render({
+          canvasContext: context,
+          viewport
+        }).promise;
+
+        // Convert canvas directly to JPEG Blob.
+        const imageBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob(blob => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(Error('Could not compress PDF page image.'));
+            }
+          }, 'image/jpeg', jpeg);
+        });
+
+        // Avoid Base64 conversion.
+        const imageBytes = new Uint8Array(
+          await imageBlob.arrayBuffer()
+        );
+
+        if (!output) {
+          output = new jsPDF({
+            unit: 'pt',
+            format: [viewport.width, viewport.height],
+            compress: true
+          });
+        } else {
+          output.addPage([
+            viewport.width,
+            viewport.height
+          ]);
+        }
+
+        output.addImage(
+          imageBytes,
+          'JPEG',
+          0,
+          0,
+          viewport.width,
+          viewport.height,
+          undefined,
+          'FAST'
+        );
+
+      } finally {
+        // Release page rendering resources.
+        canvas.width = 1;
+        canvas.height = 1;
+
+        page.cleanup();
+      }
+
+      // Allow the interface and garbage collector to work.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    if (!output) {
+      throw Error('No PDF pages were found.');
+    }
+
+    $('pdfStatus').textContent = 'Preparing compressed PDF…';
+
+    const blob = output.output('blob');
+
+    await save(
+      blob,
+      safeName(
+        $('pdfCompressName').value,
+        'compressed-document'
+      ) + '.pdf'
+    );
+
+    const change =
+      ((pdfFile.size - blob.size) / pdfFile.size) * 100;
+
+    $('pdfStatus').textContent =
+      `Finished. Original: ${fmt(pdfFile.size)} · New: ${fmt(blob.size)} · ` +
+      (change >= 0
+        ? change.toFixed(1) + '% smaller'
+        : Math.abs(change).toFixed(1) + '% larger');
+
+  } catch (error) {
+    console.error(error);
+
+    $('pdfStatus').textContent =
+      error.message || 'Could not compress this PDF.';
+
+  } finally {
+    if (source) {
+      try {
+        await source.destroy();
+      } catch (error) {
+        console.log('PDF cleanup:', error);
+      }
+    }
+
+    busy(button, false);
   }
-
-  if(!output) {
-   throw Error('No PDF pages were found.');
-  }
-
-  const blob=output.output('blob');
-
-  await save(
-  blob,
-  safeName($('pdfCompressName').value,'compressed-document')+'.pdf'
-);
-
-  const change=
-   ((pdfFile.size-blob.size)/pdfFile.size)*100;
-
-  $('pdfStatus').textContent=
-   `Finished. Original: ${fmt(pdfFile.size)} · New: ${fmt(blob.size)} · `+
-   (change>=0?change.toFixed(1)+'% smaller':Math.abs(change).toFixed(1)+'% larger');
-
- } catch(error) {
-  console.error(error);
-  $('pdfStatus').textContent=
-   error.message||'Could not compress this PDF.';
- } finally {
-  busy(button,false);
- }
 });
 
 // ---------------------------------
